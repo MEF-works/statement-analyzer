@@ -1,0 +1,68 @@
+import type { NormalizedAuditData } from "@/lib/parsing/types";
+
+export const DEMO_AUDIT_DATA: NormalizedAuditData = {
+  merchantName: "Apex Retail Group",
+  statementPeriod: "June 2026",
+  grossVolume: 125000.0,
+  totalFees: 3850.0,
+  transactionCount: 1520,
+  interchangeFees: 2375.0,
+  processorMarkup: 1475.0,
+  visaMcDiscoverVolume: 106250.0,
+  visaMcDiscoverTx: 1292,
+  amexVolume: 18750.0,
+  amexTx: 228,
+  analysisSummary:
+    "• High processor markup of 1.18% over standard interchange wholesale cost indices.\n• Redundant statement fees of $25.00 charged on top of processing margins.\n• Amex OptBlue rates are heavily inflated beyond Schedule A buy rates, resulting in $450/month excess cost.",
+  fieldStatus: {
+    merchantName: "manual_override",
+    statementPeriod: "manual_override",
+    grossVolume: "manual_override",
+    totalFees: "manual_override",
+    transactionCount: "manual_override",
+    interchangeFees: "manual_override",
+    processorMarkup: "manual_override",
+    visaMcDiscoverVolume: "manual_override",
+    visaMcDiscoverTx: "manual_override",
+    amexVolume: "manual_override",
+    amexTx: "manual_override",
+    analysisSummary: "manual_override",
+  },
+  warnings: ["Demo data loaded for illustration purposes only."],
+  source: "manual",
+  extractedAt: new Date().toISOString(),
+};
+
+export function createEmptyAudit(): NormalizedAuditData {
+  return {
+    merchantName: "",
+    statementPeriod: "",
+    grossVolume: 0,
+    totalFees: 0,
+    transactionCount: 1,
+    interchangeFees: 0,
+    processorMarkup: 0,
+    visaMcDiscoverVolume: 0,
+    visaMcDiscoverTx: 0,
+    amexVolume: 0,
+    amexTx: 0,
+    analysisSummary: "",
+    fieldStatus: {
+      merchantName: "missing",
+      statementPeriod: "missing",
+      grossVolume: "missing",
+      totalFees: "missing",
+      transactionCount: "missing",
+      interchangeFees: "missing",
+      processorMarkup: "missing",
+      visaMcDiscoverVolume: "missing",
+      visaMcDiscoverTx: "missing",
+      amexVolume: "missing",
+      amexTx: "missing",
+      analysisSummary: "missing",
+    },
+    warnings: [],
+    source: "manual",
+    extractedAt: new Date().toISOString(),
+  };
+}

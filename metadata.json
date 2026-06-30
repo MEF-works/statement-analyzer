@@ -1,0 +1,5 @@
+{
+  "name": "Kurv Statement Analyzer",
+  "description": "Merchant statement audit, processing cost analysis, and proposal generation engine for Kurv-style merchant services workflows.",
+  "requestFramePermissions": []
+}
