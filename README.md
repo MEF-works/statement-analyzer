@@ -1,115 +1,175 @@
-# Kurv Statement Analyzer & Optimization Engine
+# Merchant Statement Analyzer
 
-Merchant statement audit, processing cost analysis, and proposal generation for Kurv-style merchant services workflows. Turn processing statements into concrete savings conversations with two-track proposals: Interchange-Plus optimization and Zero-Fee / surcharge model estimates.
+**A review-first processing-statement analysis engine that turns messy merchant data into normalized audit records, cost models, and explainable proposal outputs.**
 
-## What This Tool Does
+The project was built for merchant-services workflows where raw statements may arrive as PDFs, extracted values may be uncertain, and proposal math should not silently outrun the evidence.
 
-- **Manual Entry** — Enter statement values directly. No API keys, no AI, full proposal math and export.
-- **Local PDF Extraction** — Server-side text extraction from PDFs with heuristic field detection. Low-confidence fields are marked estimated.
-- **AI Assist (optional)** — Provider-agnostic architecture with Gemini support. OpenAI and Anthropic stubs included for future implementation.
-- **Dual-track proposals** — Track A (Interchange-Plus) and Track B (Zero-Fee / surcharge model estimate).
-- **Export** — Review-locked HTML proposal with assumptions, field status, and compliance disclaimers.
-- **Streamlit companion** — Downloadable local Python app for offline manual audits.
+Its core design principle is simple: **parsed data is not trusted data until a human reviews it.**
 
-## Quick Start
+## What it demonstrates
+
+- **Multiple ingestion paths** — manual entry, local PDF extraction, and optional AI-assisted parsing.
+- **Provider abstraction** — parsing is selected behind a common interface instead of wiring the product to one model vendor.
+- **Confidence-aware normalization** — extracted fields can remain estimated until explicitly reviewed.
+- **Deterministic proposal math** — pricing/proposal logic is kept separate from document extraction.
+- **Review locks** — proposal export requires an explicit human review step.
+- **Privacy-aware defaults** — manual and local modes work without sending statement data to an external model provider.
+- **Output escaping and tests** — normalization, proposal behavior, and generated HTML are treated as code paths worth validating.
+
+## Processing flow
+
+```text
+merchant statement
+      │
+      ├── manual entry
+      ├── local PDF extraction
+      └── optional AI extraction
+                │
+                ▼
+         normalize fields
+                │
+      ├── verified values
+      ├── estimated values
+      └── missing values
+                │
+                ▼
+          human review
+                │
+                ▼
+       proposal math engine
+                │
+                ▼
+      review-locked HTML output
+```
+
+## Analysis modes
+
+| Mode | External API | Purpose |
+| --- | --- | --- |
+| `manual` | No | enter values directly; default path |
+| `local` | No | extract text locally and apply heuristic field detection |
+| `gemini` | Yes | optional AI-assisted extraction using Google Gemini |
+| `openai` | Planned | provider stub only |
+| `anthropic` | Planned | provider stub only |
+
+The app runs fully in manual mode with no AI credentials.
+
+## Proposal model
+
+The current workflow produces two comparison tracks:
+
+- **Interchange-Plus optimization** — models an alternative processing-cost structure.
+- **Surcharge / zero-fee estimate** — models a separate pricing scenario where applicable.
+
+The application keeps extraction and proposal math separate so an uncertain parser result does not become authoritative merely because downstream calculations are deterministic.
+
+## Quick start
 
 ```bash
+git clone https://github.com/MEF-works/statement-analyzer.git
+cd statement-analyzer
 npm install
 cp .env.example .env.local
 npm run dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
+Open `http://localhost:3000`.
 
-The app runs fully without any AI keys. Manual mode is the default.
-
-## Parser Configuration
-
-Set in `.env.local`:
+### Parser configuration
 
 ```env
-PARSER_PROVIDER=manual   # manual | local | gemini | openai | anthropic
+PARSER_PROVIDER=manual
 
-# Optional — server-side only, never exposed to the browser
 GEMINI_API_KEY=
 OPENAI_API_KEY=
 ANTHROPIC_API_KEY=
 ```
 
-| Mode | API Key | Description |
-|------|---------|-------------|
-| `manual` | None | User enters all values. Default and recommended for sensitive statements. |
-| `local` | None | PDF text extraction via `pdf-parse` + heuristic field detection. |
-| `gemini` | `GEMINI_API_KEY` | AI-assisted extraction via Google Gemini. |
-| `openai` | `OPENAI_API_KEY` | Stub — not yet implemented. |
-| `anthropic` | `ANTHROPIC_API_KEY` | Stub — not yet implemented. |
+Use `GET /api/analyze` to inspect the providers available in the running application.
 
-Check available providers at runtime: `GET /api/analyze`
+## Typical workflow
 
-## Using Manual Mode
+1. Choose manual, local, or AI-assisted ingestion.
+2. Enter or extract statement values.
+3. Review which fields are verified, estimated, or missing.
+4. Build the proposal model.
+5. Confirm that the numbers have been reviewed.
+6. Export a printable HTML report with assumptions and disclaimers.
 
-1. Select **Manual Entry** as the parser mode.
-2. Enter merchant name, statement period, gross volume, total fees, and transaction count.
-3. Optionally enter interchange, markup, and card-brand splits (leave at 0 to estimate).
-4. Click **Apply Values & Build Proposal**.
-5. Review field status badges, confirm **Review & Lock Values**, then export.
+## Architecture
 
-## Using Gemini Mode
+```text
+Next.js application
+      │
+      ├── UI / review workflow
+      └── /api/analyze
+              │
+              ▼
+        parsing providers
+              │
+      ├── manual
+      ├── local PDF
+      └── Gemini
+              │
+              ▼
+       normalization layer
+              │
+              ▼
+       proposal math layer
+              │
+              ▼
+        HTML export layer
+```
 
-1. Add `GEMINI_API_KEY` to `.env.local`.
-2. Select **AI Assist** and choose **Google Gemini**.
-3. Read the privacy notice and check the confirmation box.
-4. Upload a PDF statement.
-5. Review all extracted values — AI output is not trusted until you confirm.
+### Repository structure
 
-## Exporting Proposals
+```text
+lib/
+  parsing/          # provider abstraction, extraction and normalization
+  proposal/         # proposal / pricing calculations
+  export/           # escaped HTML report generation
+  demoData.ts       # explicit demo-only values
+app/
+  api/analyze/      # parsing endpoint + provider discovery
+  page.tsx          # main review and proposal workflow
+```
 
-1. Complete an audit (manual, local, or AI).
-2. Review estimated vs verified fields.
-3. Check **I have reviewed the audit numbers**.
-4. Click **Export Proposal** for a printable HTML report.
+## Tests
 
-Reports include: field status, assumptions, compliance disclaimer, and "estimated savings" unless all inputs are verified.
+```bash
+npm test
+```
 
-## Streamlit Companion
+The current test command exercises parsing/normalization behavior. Additional proposal and export validation paths are documented in the codebase and remain good candidates for expanding CI coverage.
 
-Click **Download Local Streamlit Companion App** to get `kurv_statement_analyzer.py`.
+## Streamlit companion
+
+The interface can also produce a local Python companion for manual/offline analysis.
 
 ```bash
 pip install streamlit pdfplumber pandas google-genai
 streamlit run kurv_statement_analyzer.py
 ```
 
-- Manual mode works fully offline.
-- AI parsing requires a provider API key and internet access.
-- AI mode is not fully offline.
+Manual mode remains local; AI-assisted parsing requires the selected provider and internet access.
 
-## Compliance Disclaimer
+## Privacy boundary
 
-Surcharging availability depends on card brand rules, state law, merchant category, processor configuration, checkout disclosure, and receipt disclosure. Debit and prepaid cards must not be surcharged. This tool provides estimates and is not legal or compliance advice.
+AI parsing sends statement content to the configured provider. For sensitive or restricted data, use **Manual Entry** or **Local Extraction**.
 
-## Privacy Disclaimer
+Provider API keys are intended to remain server-side and are not part of the browser-facing configuration contract.
 
-Automated AI parsing sends statement data to the selected AI provider. Use Manual Entry or Local Extraction for sensitive or restricted statements. Provider API keys are server-side only and never sent to the browser.
+## Compliance note
 
-## Development
+Surcharging availability depends on card-brand rules, state law, merchant category, processor configuration, checkout disclosure, and receipt disclosure. Debit and prepaid cards must not be surcharged. Outputs from this project are estimates and are not legal or compliance advice.
 
-```bash
-npm run dev      # Start dev server
-npm run build    # Production build
-npm run lint     # ESLint
-npm run test     # Unit tests (normalization, proposal math, export escaping)
-```
+## Stack
 
-## Project Structure
+- Next.js 15
+- React 19
+- TypeScript
+- `pdf-parse`
+- Google Gemini API, optional
+- Tailwind CSS
 
-```
-lib/
-  parsing/          # Provider abstraction, normalization, local PDF parser
-  proposal/         # Track A/B math engine
-  export/           # HTML report builder with escaping
-  demoData.ts       # Demo data (Load Demo Data button only)
-app/
-  api/analyze/      # Parse endpoint + provider discovery
-  page.tsx          # Main dashboard UI
-```
+Built by [MEF-works](https://github.com/MEF-works).
